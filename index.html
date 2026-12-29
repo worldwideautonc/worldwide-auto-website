@@ -362,7 +362,7 @@ var list = carPhotos(c);
     if (!list.length) return '<div class="banner"><div class="mk">' + c.make + '</div><div class="md">' + c.model + '</div></div>';
     var idx = CARS.indexOf(c);
     var html = '<img data-gal="' + idx + '" data-pos="0" src="' + list[0].replace(/^\//, "") + '" alt="' + carName(c) + ' at World Wide Auto in Fayetteville, NC" loading="lazy" />';
-    if (list.length > 1) html += '<button class="gal-nav gal-prev" type="button" data-galnav=" + idx + '" data-dir="-1" aria-label="Previous photo">&#8249;</button><button class="gal-next" type="button" data-galnav="' + idx + '" data-dir="1" aria-label="Next photo">&#8250;</button><span class="gal-count" data-galcount="' + idx + '">1/' + list.length + '</span>';
+    if (list.length > 1) html += '<button class="gal-nav gal-prev" type="button" data-galnav="' + idx + '" data-dir="-1" aria-label="Previous photo">&#8249;</button><button class="gal-next" type="button" data-galnav="' + idx + '" data-dir="1" aria-label="Next photo">&#8250;</button><span class="gal-count" data-galcount="' + idx + '">1/' + list.length + '</span>';
       return html;
 }
 function priceHtml(c) {
