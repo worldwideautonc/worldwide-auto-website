@@ -40,9 +40,14 @@ collections:
     summary: "{{fields.year}} {{make}} {{model}} {{trim}}"
     sortable_fields: ["year", "price", "miles"]
     fields:
-      # Year/Make/Model can be left empty on purpose: if the VIN is filled
-      # in, the "Fill car details from VIN" GitHub Action looks the VIN up
-      # (free NHTSA service) and fills these three in by itself.
+      # VIN is FIRST on purpose (Ed's workflow, 2026-12-29): he types the
+      # VIN first, then price/miles/photo. Year/Make/Model can be left
+      # empty — the "Fill car details from VIN" GitHub Action looks the
+      # VIN up (free NHTSA service) and fills those three in by itself.
+      - label: "VIN"
+        name: "vin"
+        widget: "string"
+        required: false
       - label: "Year"
         name: "year"
         widget: "number"
@@ -66,10 +71,6 @@ collections:
         widget: "string"
         required: false
         hint: "Example: LT Crew Cab 2WD (can be left empty)"
-      - label: "VIN"
-        name: "vin"
-        widget: "string"
-        required: false
       - label: "Price"
         name: "price"
         widget: "number"
