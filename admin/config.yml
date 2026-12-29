@@ -32,25 +32,35 @@ collections:
     format: "json"
     create: true
     delete: true
-    slug: "{{year}}-{{make}}-{{model}}-{{trim}}"
-    summary: "{{year}} {{make}} {{model}} {{trim}}"
+    # NOTE: "fields.year" (not just "year") is required here. In Decap,
+    # {{year}} is a built-in DATE word (the current year), not the car's
+    # year field — it made new car files start with the wrong year and
+    # hid the year in the Cars list. {{fields.year}} means the car's year.
+    slug: "{{fields.year}}-{{fields.make}}-{{fields.model}}-{{fields.trim}}"
+    summary: "{{fields.year}} {{make}} {{model}} {{trim}}"
     sortable_fields: ["year", "price", "miles"]
     fields:
+      # Year/Make/Model can be left empty on purpose: if the VIN is filled
+      # in, the "Fill car details from VIN" GitHub Action looks the VIN up
+      # (free NHTSA service) and fills these three in by itself.
       - label: "Year"
         name: "year"
         widget: "number"
         value_type: "int"
+        required: false
         min: 1990
         max: 2035
-        hint: "Example: 2019"
+        hint: "Example: 2019 — or leave empty and let the VIN fill it in"
       - label: "Make"
         name: "make"
         widget: "string"
-        hint: "Example: Chevrolet"
+        required: false
+        hint: "Example: Chevrolet — or leave empty and let the VIN fill it in"
       - label: "Model"
         name: "model"
         widget: "string"
-        hint: "Example: Silverado 1500"
+        required: false
+        hint: "Example: Silverado 1500 — or leave empty and let the VIN fill it in"
       - label: "Trim"
         name: "trim"
         widget: "string"
