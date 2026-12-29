@@ -94,14 +94,14 @@ collections:
         required: false
         allow_multiple: false
         hint: "Upload the car's MAIN photo. Leave empty and the site shows the car's name instead."
-    - label: "More Photos (up to 4)"
+    - label: "More Photos (up to 20)"
     name: "photos"
     widget: "image"
     required: false
     allow_multiple: true
     min: 1
-    max: 4
-    hint: "Add more pictures of this car here. Customers can flip through them on the website."
+    max: 20
+    hint: "Add more pictures of this car here (up to 20). Customers can flip through them on the website."
       - label: "Sold"
         name: "sold"
         widget: "boolean"
