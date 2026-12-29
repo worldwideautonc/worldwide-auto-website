@@ -57,9 +57,9 @@ collections:
         required: false
         hint: "Example: LT Crew Cab 2WD (can be left empty)"
       - label: "VIN"
-          name: "vin"
-          widget: "string"
-          required: false
+        name: "vin"
+        widget: "string"
+        required: false
       - label: "Price"
         name: "price"
         widget: "number"
