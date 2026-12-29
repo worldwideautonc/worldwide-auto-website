@@ -1,0 +1,11 @@
+{
+  "year": 2023,
+  "make": "Dodge",
+  "model": "Charger",
+  "trim": "SXT",
+  "price": 23950,
+  "miles": 69125,
+  "down": 1999,
+  "photo": "/images/charger-hero.jpg",
+  "sold": false
+}
