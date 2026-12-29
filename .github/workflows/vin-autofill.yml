@@ -1,0 +1,53 @@
+# World Wide Auto — fill a car's year/make/model from its VIN automatically.
+#
+# How it works: every time a car file in cars/ is added or changed (for
+# example when Ed saves a new car in the /admin editor with only the VIN,
+# price, miles, down payment and photo), this runs scripts/vin-autofill.js.
+# The script looks up any VIN whose year/make/model is blank using the free
+# NHTSA VIN decoder and fills the blanks in. If it changed anything, it
+# commits the fix back to this same repo.
+#
+# No loops: pushes made with the built-in GITHUB_TOKEN do not start new
+# workflow runs (GitHub rule), and the script only writes a file when a
+# field was actually missing — a second run changes nothing.
+
+name: Fill car details from VIN
+
+on:
+  push:
+    paths:
+      - "cars/*.json"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vin-autofill
+  cancel-in-progress: false
+
+jobs:
+  vin-autofill:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the repo files
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Fill blank year/make/model from VINs
+        run: node scripts/vin-autofill.js
+
+      - name: Save any filled fields back to the repo
+        run: |
+          if [ -n "$(git status --porcelain -- cars)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add cars
+            git commit -m "Fill year/make/model from VIN (NHTSA decode)"
+            git push
+          else
+            echo "No car files needed VIN filling."
+          fi
