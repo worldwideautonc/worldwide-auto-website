@@ -1,0 +1,85 @@
+# World Wide Auto — Decap CMS settings
+# This file tells the /admin editor where the website files live (GitHub)
+# and which fields Ed can change for each car.
+#
+# BEFORE GOING LIVE: replace  your-github-name  below with Ed's real
+# GitHub user name (one place only). See README.md, step 2.
+
+backend:
+  name: github
+  repo: worldwideautonc/worldwide-auto-website # <-- CHANGE: Ed's GitHub name / repo name
+  branch: main
+
+# Where uploaded car photos are saved in the repo, and how the site finds them.
+media_folder: "images"
+public_folder: "/images"
+
+site_url: https://worldwideautonc.com
+display_url: https://worldwideautonc.com
+logo_url: /images/charger-hero.jpg
+
+# Publishing from the editor makes one clean save per change (no drafts),
+# so the live site updates about a minute after Ed taps Publish.
+publish_mode: simple
+
+collections:
+  - name: "cars"
+    label: "Cars"
+    label_singular: "Car"
+    folder: "cars"
+    extension: "json"
+    format: "json"
+    create: true
+    delete: true
+    slug: "{{year}}-{{make}}-{{model}}-{{trim}}"
+    summary: "{{year}} {{make}} {{model}} {{trim}}"
+    sortable_fields: ["year", "price", "miles"]
+    fields:
+      - label: "Year"
+        name: "year"
+        widget: "number"
+        value_type: "int"
+        min: 1990
+        max: 2035
+        hint: "Example: 2019"
+      - label: "Make"
+        name: "make"
+        widget: "string"
+        hint: "Example: Chevrolet"
+      - label: "Model"
+        name: "model"
+        widget: "string"
+        hint: "Example: Silverado 1500"
+      - label: "Trim"
+        name: "trim"
+        widget: "string"
+        required: false
+        hint: "Example: LT Crew Cab 2WD (can be left empty)"
+      - label: "Price"
+        name: "price"
+        widget: "number"
+        value_type: "int"
+        required: false
+        hint: "Numbers only, no $ sign. Leave EMPTY and the site shows 'Call for Price'."
+      - label: "Miles"
+        name: "miles"
+        widget: "number"
+        value_type: "int"
+        hint: "Numbers only, no commas. Example: 143675"
+      - label: "Down Payment"
+        name: "down"
+        widget: "number"
+        value_type: "int"
+        default: 1599
+        hint: "Numbers only. The site always shows this with WAC (with approved credit)."
+      - label: "Photo"
+        name: "photo"
+        widget: "image"
+        required: false
+        allow_multiple: false
+        hint: "Upload the car's photo. Leave empty and the site shows the car's name instead."
+      - label: "Sold"
+        name: "sold"
+        widget: "boolean"
+        default: false
+        hint: "Turn ON when the car is sold — the car disappears from the website."
