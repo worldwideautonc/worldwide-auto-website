@@ -73,6 +73,12 @@
   .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 2px 8px rgba(20,20,25,.06)}
   .card .ph{aspect-ratio:16/10;background:var(--ink2);display:flex;align-items:center;justify-content:center;overflow:hidden}
   .card .ph img{width:100%;height:100%;object-fit:cover}
+  .card .ph{position:relative}
+  .gal-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(10,10,12,.55);color:#fff;border:0;border-radius:50%;width:30px;height:30px;font-size:17px;line-height:1;cursor:pointer;z-index:2}
+  .gal-prev{left:6px}
+  .gal-next{right:6px}
+  .gal-count{position:absolute;right:8px;bottom:8px;background:rgba(10,10,12,.65);color:#fff;font-size:12px;padding:2px 8px;border-radius:999px;z-index:2}
+  dialog .gal-nav{width:36px;height:36px;font-size:20px}
   .card .ph .banner{color:#fff;text-align:center;padding:16px}
   .card .ph .banner .mk{color:var(--accent);font-size:12px;letter-spacing:3px;text-transform:uppercase;font-weight:700}
   .card .ph .banner .md{font-family:Oswald,sans-serif;font-size:26px;font-weight:700;text-transform:uppercase;margin-top:2px}
@@ -345,9 +351,19 @@ var sortSelect = document.getElementById("sortSelect");
 
 function money(n) { return "$" + Number(n).toLocaleString("en-US"); }
 function carName(c) { return (c.year + " " + c.make + " " + c.model + " " + (c.trim || "")).trim(); }
-function photoHtml(c, cls) {
-  if (c.photo) return '<img src="' + c.photo.replace(/^\//, "") + '" alt="' + carName(c) + ' at World Wide Auto in Fayetteville, NC" loading="lazy" />';
-  return '<div class="banner"><div class="mk">' + c.make + '</div><div class="md">' + c.model + '</div></div>';
+function carPhotos(c) {
+  var list = [];
+  if (c.photos && c.photos.length) list = c.photos.slice();
+  if (c.photo && list.indexOf(c.photo) === -1) list.unshift(c.photo);
+  return list;
+}
+  function photoHtml(c, cls) {
+var list = carPhotos(c);
+    if (!list.length) return '<div class="banner"><div class="mk">' + c.make + '</div><div class="md">' + c.model + '</div></div>';
+    var idx = CARS.indexOf(c);
+    var html = '<img data-gal="' + idx + '" data-pos="0" src="' + list[0].replace(/^\//, "") + '" alt="' + carName(c) + ' at World Wide Auto in Fayetteville, NC" loading="lazy" />';
+    if (list.length > 1) html += '<button class="gal-nav gal-prev" type="button" data-galnav=" + idx + '" data-dir="-1" aria-label="Previous photo">&#8249;</button><button class="gal-next" type="button" data-galnav="' + idx + '" data-dir="1" aria-label="Next photo">&#8250;</button><span class="gal-count" data-galcount="' + idx + '">1/' + list.length + '</span>';
+      return html;
 }
 function priceHtml(c) {
   if (c.price === null || c.price === undefined || c.price === "") return '<div class="price call">Call for Price</div>';
@@ -415,6 +431,22 @@ grid.addEventListener("click", function (e) {
   if (typeof dialog.showModal === "function") dialog.showModal();
 });
 dialog.addEventListener("click", function (e) { if (e.target === dialog) dialog.close(); });
+  document.addEventListener("click", function (e) {
+    var nav = e.target.closest("[data-galnav]");
+    if (!nav) return;
+    e.stopPropagation();
+    var c = CARS[Number(nav.getAttribute("data-galnav"))];
+    if (!c) return;
+    var list = carPhotos(c);
+    if (list.length < 2) return;
+    var img = nav.parentElement.querySelector("img[data-gal]");
+    var pos = Number(img.getAttribute("data-pos") || 0);
+    pos = (pos + Number(nav.getAttribute("data-dir")) + list.length) % list.length;
+    img.setAttribute("data-pos", pos);
+    img.src = list[pos].replace(/^\//, "");
+    var cnt = nav.parentElement.querySelector("[data-galcount]");
+    if (cnt) cnt.textContent = (pos + 1) + "/" + list.length;
+  });
 
 fetch("cars-index.json")
   .then(function (r) { return r.json(); })
