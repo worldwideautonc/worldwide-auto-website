@@ -6,6 +6,7 @@
   "price": 14970,
   "miles": 152459,
   "down": 1599,
-  "photo": "",
+  "photo": "/images/rav4-1.jpg",
+  "photos": ["/images/rav4-1.jpg", "/images/rav4-2.jpg", "/images/rav4-3.jpg", "/images/rav4-4.jpg"],
   "sold": false
 }
