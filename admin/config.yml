@@ -9,6 +9,7 @@ backend:
   name: github
   repo: worldwideautonc/worldwide-auto-website # <-- CHANGE: Ed's GitHub name / repo name
   branch: main
+    base_url: https://worldwide-auto-auth.worldwideea2026.workers.dev
 
 # Where uploaded car photos are saved in the repo, and how the site finds them.
 media_folder: "images"
