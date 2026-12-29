@@ -402,6 +402,7 @@ grid.addEventListener("click", function (e) {
       priceHtml(c) +
       '<div class="miles">' + Number(c.miles).toLocaleString("en-US") + ' miles</div>' +
       '<span class="down-chip">' + money(c.down) + ' DOWN WAC</span>' +
+    (c.vin ? '<div style="font-size:13px;color:var(--dim)">VIN: ' + c.vin + '</div>' : '') +
       '<p style="color:var(--dim)">Down payment is with approved credit (WAC) and depends on the customer. Call or text <strong>910-339-7022</strong> to confirm this car is still at 361 N Reilly Rd, Fayetteville, NC 28303 before you come.</p>' +
       '<div class="actions" style="display:flex;gap:10px;flex-wrap:wrap">' +
         '<a class="btn btn-yellow" href="tel:+19103397022">Call</a>' +
