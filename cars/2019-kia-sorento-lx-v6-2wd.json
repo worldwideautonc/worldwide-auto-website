@@ -6,6 +6,27 @@
   "price": 8950,
   "miles": 146125,
   "down": 1599,
-  "photo": "",
+  "photo": "images/sorento-1.jpg",
+  "photos": [
+    "images/sorento-1.jpg",
+    "images/sorento-2.jpg",
+    "images/sorento-3.jpg",
+    "images/sorento-4.jpg",
+    "images/sorento-5.jpg",
+    "images/sorento-6.jpg",
+    "images/sorento-7.jpg",
+    "images/sorento-8.jpg",
+    "images/sorento-9.jpg",
+    "images/sorento-10.jpg",
+    "images/sorento-11.jpg",
+    "images/sorento-12.jpg",
+    "images/sorento-13.jpg",
+    "images/sorento-14.jpg",
+    "images/sorento-15.jpg",
+    "images/sorento-16.jpg",
+    "images/sorento-17.jpg",
+    "images/sorento-18.jpg",
+    "images/sorento-19.jpg"
+  ],
   "sold": false
 }
