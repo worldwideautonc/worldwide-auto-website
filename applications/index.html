@@ -51,13 +51,53 @@
   .app-details div { margin: 4px 0; }
   .app-details .k { color: #5f626c; font-weight: 600; }
   .empty { color: #5f626c; font-size: 17px; padding: 8px 0; }
+  .badge.sent { background: #178a3c; color: #fff; }
+
+  /* Phase 2: send-to-lender panel inside each application */
+  .send-panel { border-top: 1px dashed #ddd8cc; margin-top: 12px; padding-top: 12px; }
+  .send-panel label { display: block; font-weight: 600; color: #5f626c; font-size: 15px; margin: 10px 0 4px; }
+  .send-panel select {
+    font-size: 18px; width: 100%; min-height: 52px; border-radius: 10px;
+    border: 1px solid #bbb; background: #fff; color: #17181c; padding: 8px 10px;
+  }
+  /* The SEND PACKAGE button. The ✈ glyph is a placeholder symbol — Ed
+     will show the exact symbol he wants; swap the glyph in one place:
+     the button text in buildSendPanel(). */
+  .send-btn {
+    background: #ffc400; border-color: #e0aa00; color: #17181c;
+    font-size: 21px; margin-top: 14px;
+  }
+  .sent-line { color: #178a3c; font-weight: 700; }
+
+  /* Phase 2: review overlay — application + car side by side */
+  .overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55);
+    z-index: 50; overflow-y: auto; padding: 16px;
+  }
+  .review-card {
+    background: #fff; border-radius: 14px; max-width: 860px; margin: 24px auto;
+    padding: 20px;
+  }
+  .review-card h2 { margin: 0 0 4px; font-size: 23px; }
+  .review-cols { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; }
+  .review-col {
+    flex: 1 1 260px; border: 1px solid #ddd8cc; border-radius: 12px; padding: 12px 14px;
+    font-size: 16px;
+  }
+  .review-col h3 { margin: 0 0 8px; font-size: 17px; }
+  .review-col div { margin: 4px 0; }
+  .review-col .k { color: #5f626c; font-weight: 600; }
+  .review-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+  .review-actions button { flex: 1 1 200px; width: auto; }
+  .confirm-btn { background: #178a3c; border-color: #178a3c; color: #fff; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Applications</h1>
   <p class="sub">World Wide Auto — private customer book. Only you can see this page.
-  Applications here have <strong>not</strong> been sent to any lender.</p>
+  Applications land here first and go <strong>nowhere</strong> on their own — you pick the
+  car and the lender, then tap send.</p>
 
   <div class="err" id="errBox"></div>
 
@@ -79,23 +119,56 @@
   </p>
 </div>
 
+<!-- Phase 2: review screen — application + chosen car side by side -->
+<div class="overlay" id="reviewOverlay">
+  <div class="review-card">
+    <h2 id="reviewTitle">Ready to send</h2>
+    <p class="note" style="margin-top:0">Check everything below. Confirming marks this
+    application as sent in your book and saves the car + lender on it. Nothing is
+    transmitted to the lender by this page — the package is prepared here, ready
+    for the lender's own route.</p>
+    <div class="review-cols">
+      <div class="review-col" id="reviewApp"></div>
+      <div class="review-col" id="reviewCar"></div>
+    </div>
+    <div class="err" id="reviewErr" style="margin-top:12px"></div>
+    <div class="review-actions">
+      <button id="reviewBackBtn">Go back</button>
+      <button class="confirm-btn" id="reviewConfirmBtn">Confirm — mark sent</button>
+    </div>
+  </div>
+</div>
+
 <script>
 "use strict";
-/* World Wide Auto — private Applications viewer (Phase 1, read-only).
+/* World Wide Auto — private Applications viewer (Phases 1 + 2).
    Sign-in is the SAME GitHub handshake the /admin editor and the
    add-photos page use: the worldwide-auto-auth worker returns a GitHub
    token in memory only (never saved). That token is sent to the CRM
    worker, which asks GitHub who it belongs to and only lets Ed's
-   account (worldwideautonc) read the customer book. */
+   account (worldwideautonc) read the customer book.
+   Phase 2: Ed can open an application, pick a car from the live website
+   list and a lender from the fixed list, review the package, and mark
+   it sent (POST /update on the same worker, same token lock). The send
+   button only prepares + records the package — it never transmits
+   anything to a lender. */
 
 /* =====================================================================
-   DEPLOYMENT: set LIST_ENDPOINT to the deployed CRM worker's /list URL
-   (see ~/workspace/crm-build/README.md, Deploy Checklist step 4).
+   DEPLOYMENT: LIST_ENDPOINT / UPDATE_ENDPOINT point at the deployed CRM
+   worker (see ~/workspace/crm-build/README.md, Deploy Checklist).
    ===================================================================== */
 var LIST_ENDPOINT = "https://worldwide-auto-crm.worldwideea2026.workers.dev/list";
+var UPDATE_ENDPOINT = "https://worldwide-auto-crm.worldwideea2026.workers.dev/update";
 var AUTH_BASE = "https://worldwide-auto-auth.worldwideea2026.workers.dev";
+var CARS_INDEX_URL = "https://worldwide-auto-website.pages.dev/cars-index.json";
+/* The lender list is ALSO enforced server-side by the worker — this
+   copy is only for building the picker. */
+var LENDERS = ["Credit Acceptance", "DealerTrack", "United Auto Credit"];
 
 var token = null;
+var currentRecords = [];
+var carsCache = null;   /* live website car list, loaded once */
+var pendingSend = null; /* { record, lender, car } waiting on the review screen */
 
 function $(id) { return document.getElementById(id); }
 function showError(msg) {
@@ -116,9 +189,184 @@ function fmtDate(iso) {
   return d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
+/* ---------- Phase 2: car list from the live website ---------- */
+function money(v) {
+  if (v == null || v === "") return "";
+  var n = Number(String(v).replace(/[^0-9.]/g, ""));
+  if (isNaN(n)) return String(v);
+  return "$" + n.toLocaleString("en-US");
+}
+function carName(c) {
+  return [c.year, c.make, c.model, c.trim].filter(Boolean).join(" ");
+}
+function carLabel(c) {
+  return carName(c) + (c.price != null && c.price !== "" ? " — " + money(c.price) : " — price: call");
+}
+/* The identity stored on the record when a package is sent — exactly
+   the fields the worker whitelists server-side. */
+function carIdentity(c) {
+  return {
+    year: c.year == null ? "" : String(c.year),
+    make: c.make || "", model: c.model || "", trim: c.trim || "",
+    vin: c.vin || "",
+    price: c.price == null ? "" : String(c.price),
+    miles: c.miles == null ? "" : String(c.miles)
+  };
+}
+async function loadCars() {
+  if (carsCache) return carsCache;
+  try {
+    var res = await fetch(CARS_INDEX_URL, { cache: "no-store" });
+    if (!res.ok) throw new Error("car list said " + res.status);
+    var data = await res.json();
+    var list = Array.isArray(data) ? data : (data.cars || []);
+    carsCache = list.filter(function (c) { return c && !c.sold; });
+  } catch (e) {
+    carsCache = [];
+  }
+  return carsCache;
+}
+
+/* ---------- Phase 2: send panel inside one application ---------- */
+function buildSendPanel(r) {
+  var panel = document.createElement("div");
+  panel.className = "send-panel";
+
+  if (r.status === "sent" && r.sentTo) {
+    var sent = document.createElement("div");
+    sent.className = "sent-line";
+    sent.textContent = "✓ Sent to " + r.sentTo +
+      (r.sentCar ? " — " + carName(r.sentCar) : "") +
+      (r.sentAt ? " — " + fmtDate(r.sentAt) : "");
+    panel.appendChild(sent);
+  }
+
+  var carLabelEl = document.createElement("label");
+  carLabelEl.textContent = "Car for this application";
+  var carSel = document.createElement("select");
+  carSel.innerHTML = '<option value="">— Pick a car —</option>';
+  (carsCache || []).forEach(function (c, i) {
+    var opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = carLabel(c);
+    if (r.sentCar && r.sentCar.vin && c.vin === r.sentCar.vin) opt.selected = true;
+    carSel.appendChild(opt);
+  });
+  if (!carsCache || !carsCache.length) {
+    carSel.innerHTML = '<option value="">(car list could not load — tap Refresh)</option>';
+  }
+
+  var lenderLabelEl = document.createElement("label");
+  lenderLabelEl.textContent = "Lender";
+  var lenderSel = document.createElement("select");
+  lenderSel.innerHTML = '<option value="">— Pick the lender —</option>';
+  LENDERS.forEach(function (name) {
+    var opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    if (r.sentTo === name) opt.selected = true;
+    lenderSel.appendChild(opt);
+  });
+
+  /* SEND PACKAGE button. The ✈ is a placeholder symbol — when Ed shows
+     the exact symbol he wants, change it here (one place only). */
+  var btn = document.createElement("button");
+  btn.className = "send-btn";
+  btn.textContent = "✈  Send package";
+  btn.addEventListener("click", function () {
+    var car = carSel.value === "" ? null : (carsCache || [])[Number(carSel.value)];
+    var lender = lenderSel.value;
+    if (!car) { showError("Pick the car first, then tap Send package."); return; }
+    if (!lender) { showError("Pick the lender first, then tap Send package."); return; }
+    openReview(r, lender, carIdentity(car));
+  });
+
+  panel.appendChild(carLabelEl);
+  panel.appendChild(carSel);
+  panel.appendChild(lenderLabelEl);
+  panel.appendChild(lenderSel);
+  panel.appendChild(btn);
+  return panel;
+}
+
+/* ---------- Phase 2: review screen + confirm ---------- */
+function openReview(record, lender, car) {
+  pendingSend = { record: record, lender: lender, car: car };
+  $("reviewTitle").textContent = "Ready to send to " + lender;
+  var addr = record.address || {};
+  var addrText = [addr.street, addr.city, addr.state, addr.zip].filter(Boolean).join(", ");
+  $("reviewApp").innerHTML =
+    "<h3>Application — " + esc(record.fullName) + "</h3>" +
+    '<div><span class="k">Phone:</span> ' + esc(record.phone) + "</div>" +
+    '<div><span class="k">Email:</span> ' + esc(record.email) + "</div>" +
+    '<div><span class="k">Address:</span> ' + esc(addrText) + "</div>" +
+    '<div><span class="k">Employer:</span> ' + esc(record.employer) + "</div>" +
+    '<div><span class="k">Job title:</span> ' + esc(record.jobTitle) + "</div>" +
+    '<div><span class="k">Monthly income:</span> ' + esc(record.monthlyIncome) + "</div>" +
+    (record.timeAtJob ? '<div><span class="k">Time at job:</span> ' + esc(record.timeAtJob) + "</div>" : "") +
+    '<div><span class="k">Best time to call:</span> ' + esc(record.bestTimeToCall || "(not given)") + "</div>" +
+    '<div><span class="k">Received:</span> ' + esc(fmtDate(record.receivedAt)) + "</div>";
+  $("reviewCar").innerHTML =
+    "<h3>Car</h3>" +
+    '<div><span class="k">Car:</span> ' + esc(carName(car)) + "</div>" +
+    '<div><span class="k">VIN:</span> ' + esc(car.vin || "(not given)") + "</div>" +
+    '<div><span class="k">Price:</span> ' + esc(money(car.price) || "(call)") + "</div>" +
+    '<div><span class="k">Miles:</span> ' + esc(car.miles ? Number(car.miles).toLocaleString("en-US") : "(not given)") + "</div>" +
+    '<div><span class="k">Lender:</span> ' + esc(lender) + "</div>";
+  $("reviewErr").style.display = "none";
+  $("reviewOverlay").style.display = "block";
+}
+function closeReview() {
+  pendingSend = null;
+  $("reviewOverlay").style.display = "none";
+}
+async function confirmSend() {
+  if (!pendingSend) return;
+  var btn = $("reviewConfirmBtn");
+  btn.disabled = true;
+  btn.textContent = "Saving…";
+  try {
+    var res = await fetch(UPDATE_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        id: pendingSend.record.id,
+        lender: pendingSend.lender,
+        car: pendingSend.car
+      })
+    });
+    if (res.status === 401) throw new Error("GitHub did not accept the sign-in. Sign in again, then try once more.");
+    if (!res.ok) {
+      var data = {};
+      try { data = await res.json(); } catch (e) {}
+      throw new Error(data.error || ("server said " + res.status));
+    }
+    var out = await res.json();
+    var updated = out.application || {};
+    for (var i = 0; i < currentRecords.length; i++) {
+      if (currentRecords[i].id === updated.id) { currentRecords[i] = updated; break; }
+    }
+    var lenderName = pendingSend.lender;
+    closeReview();
+    renderBook(currentRecords);
+    $("bookNote").textContent = "✓ Marked sent to " + lenderName + ". The package is ready in this book — nothing was transmitted to the lender.";
+  } catch (err) {
+    var box = $("reviewErr");
+    box.textContent = "Could not save: " + err.message;
+    box.style.display = "block";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Confirm — mark sent";
+  }
+}
+
 /* Render the customer book. Pure function of the records — also checked
    by the local page tests. */
 function renderBook(records) {
+  currentRecords = records || [];
   var host = $("bookList");
   host.innerHTML = "";
   if (!records || !records.length) {
@@ -128,14 +376,17 @@ function renderBook(records) {
   records.forEach(function (r) {
     var row = document.createElement("div");
     row.className = "app-row";
+    var isSent = r.status === "sent";
 
     var head = document.createElement("div");
     head.className = "app-head";
     head.innerHTML =
       '<span class="app-name">' + esc(r.fullName) + '</span>' +
-      '<span class="badge">' + esc(r.status || "new") + '</span>' +
+      (isSent
+        ? '<span class="badge sent">SENT → ' + esc(r.sentTo || "") + '</span>'
+        : '<span class="badge">' + esc(r.status || "new") + '</span>') +
       '<div class="app-meta">' + esc(r.phone) +
-      (r.carInterested ? " · " + esc(r.carInterested) : "") +
+      (isSent && r.sentCar ? " · " + esc(carName(r.sentCar)) : (r.carInterested ? " · " + esc(r.carInterested) : "")) +
       "<br />" + esc(fmtDate(r.receivedAt)) + "</div>";
     head.addEventListener("click", function () {
       var d = row.querySelector(".app-details");
@@ -157,7 +408,12 @@ function renderBook(records) {
       '<div><span class="k">Car interested in:</span> ' + esc(r.carInterested || "(not given)") + "</div>" +
       (r.bestTimeToCall ? '<div><span class="k">Best time to call:</span> ' + esc(r.bestTimeToCall) + "</div>" : "") +
       '<div><span class="k">Received:</span> ' + esc(fmtDate(r.receivedAt)) + "</div>" +
-      '<div><span class="k">Status:</span> ' + esc(r.status || "new") + " — not sent to any lender</div>";
+      (isSent
+        ? '<div><span class="k">Status:</span> <span class="sent-line">SENT → ' + esc(r.sentTo || "") + "</span>" +
+          (r.sentCar ? " — " + esc(carName(r.sentCar)) : "") +
+          (r.sentAt ? " — " + esc(fmtDate(r.sentAt)) : "") + "</div>"
+        : '<div><span class="k">Status:</span> ' + esc(r.status || "new") + " — not sent to any lender</div>");
+    det.appendChild(buildSendPanel(r));
 
     row.appendChild(head);
     row.appendChild(det);
@@ -180,6 +436,7 @@ async function loadBook() {
     }
     if (!res.ok) throw new Error("server said " + res.status);
     var data = await res.json();
+    await loadCars(); /* best-effort — the book still renders if it fails */
     renderBook(data.applications || []);
     $("bookNote").textContent = (data.applications || []).length + " application(s). Tap a name to see everything.";
   } catch (err) {
@@ -241,6 +498,8 @@ async function afterLogin() {
 }
 
 $("refreshBtn").addEventListener("click", loadBook);
+$("reviewBackBtn").addEventListener("click", closeReview);
+$("reviewConfirmBtn").addEventListener("click", confirmSend);
 </script>
 </body>
 </html>
