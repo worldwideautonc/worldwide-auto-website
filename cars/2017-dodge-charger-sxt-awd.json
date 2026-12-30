@@ -7,6 +7,16 @@
   "price": null,
   "miles": 119049,
   "down": 1599,
-  "photo": "",
+  "photo": "images/charger17-1.jpg",
+  "photos": [
+    "images/charger17-1.jpg",
+    "images/charger17-2.jpg",
+    "images/charger17-3.jpg",
+    "images/charger17-4.jpg",
+    "images/charger17-5.jpg",
+    "images/charger17-6.jpg",
+    "images/charger17-7.jpg",
+    "images/charger17-8.jpg"
+  ],
   "sold": false
 }
