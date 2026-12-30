@@ -7,6 +7,22 @@
   "miles": 152459,
   "down": 1599,
   "photo": "/images/rav4-1.jpg",
-  "photos": ["/images/rav4-1.jpg", "/images/rav4-2.jpg", "/images/rav4-3.jpg", "/images/rav4-4.jpg"],
+  "photos": [
+    "/images/rav4-1.jpg",
+    "/images/rav4-2.jpg",
+    "/images/rav4-3.jpg",
+    "/images/rav4-4.jpg",
+    "/images/2019-toyota-rav4-le-p1798610331-1-jml4.jpg",
+    "/images/2019-toyota-rav4-le-p1798610331-2-i4ue.jpg",
+    "/images/2019-toyota-rav4-le-p1798610331-3-q2ci.jpg",
+    "/images/2019-toyota-rav4-le-p1798610331-4-kyz3.jpg",
+    "/images/2019-toyota-rav4-le-p1798610331-5-ob2o.jpg",
+    "/images/2019-toyota-rav4-le-p1798610331-6-pn2i.jpg",
+    "/images/2019-toyota-rav4-le-p1798610331-7-he5t.jpg",
+    "/images/2019-toyota-rav4-le-p1798610331-8-58ht.jpg",
+    "/images/2019-toyota-rav4-le-p1798610331-9-81zc.jpg",
+    "/images/2019-toyota-rav4-le-p1798610331-10-8hph.jpg",
+    "/images/2019-toyota-rav4-le-p1798610331-11-t7cs.jpg"
+  ],
   "sold": false
 }
