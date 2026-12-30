@@ -7,6 +7,27 @@
   "price": 16795,
   "miles": 165449,
   "down": 1599,
-  "photo": "",
+  "photo": "images/yukon-1.jpg",
+  "photos": [
+    "images/yukon-1.jpg",
+    "images/yukon-2.jpg",
+    "images/yukon-3.jpg",
+    "images/yukon-4.jpg",
+    "images/yukon-5.jpg",
+    "images/yukon-6.jpg",
+    "images/yukon-7.jpg",
+    "images/yukon-8.jpg",
+    "images/yukon-9.jpg",
+    "images/yukon-10.jpg",
+    "images/yukon-11.jpg",
+    "images/yukon-12.jpg",
+    "images/yukon-13.jpg",
+    "images/yukon-14.jpg",
+    "images/yukon-15.jpg",
+    "images/yukon-16.jpg",
+    "images/yukon-17.jpg",
+    "images/yukon-18.jpg",
+    "images/yukon-19.jpg"
+  ],
   "sold": false
 }
