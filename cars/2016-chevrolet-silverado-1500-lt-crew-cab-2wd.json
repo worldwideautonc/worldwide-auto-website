@@ -7,6 +7,22 @@
   "price": 18995,
   "miles": 143675,
   "down": 1999,
-  "photo": "",
+  "photo": "images/silverado-1.jpg",
+  "photos": [
+    "images/silverado-1.jpg",
+    "images/silverado-2.jpg",
+    "images/silverado-3.jpg",
+    "images/silverado-4.jpg",
+    "images/silverado-5.jpg",
+    "images/silverado-6.jpg",
+    "images/silverado-7.jpg",
+    "images/silverado-8.jpg",
+    "images/silverado-9.jpg",
+    "images/silverado-10.jpg",
+    "images/silverado-11.jpg",
+    "images/silverado-12.jpg",
+    "images/silverado-13.jpg",
+    "images/silverado-14.jpg"
+  ],
   "sold": false
 }
