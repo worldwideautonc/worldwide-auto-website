@@ -7,5 +7,18 @@
   "miles": 69125,
   "down": 1999,
   "photo": "/images/charger-hero.jpg",
+  "photos": [
+    "/images/charger-hero.jpg",
+    "/images/2023-dodge-charger-sxt-p1798607091-1-nmtm.jpg",
+    "/images/2023-dodge-charger-sxt-p1798607091-2-vk05.jpg",
+    "/images/2023-dodge-charger-sxt-p1798607091-3-4769.jpg",
+    "/images/2023-dodge-charger-sxt-p1798607091-4-dunt.jpg",
+    "/images/2023-dodge-charger-sxt-p1798607091-5-cnug.jpg",
+    "/images/2023-dodge-charger-sxt-p1798607091-6-itv2.jpg",
+    "/images/2023-dodge-charger-sxt-p1798607091-7-zwua.jpg",
+    "/images/2023-dodge-charger-sxt-p1798607091-8-lbzr.jpg",
+    "/images/2023-dodge-charger-sxt-p1798607091-9-t9t3.jpg",
+    "/images/2023-dodge-charger-sxt-p1798607091-10-m51g.jpg"
+  ],
   "sold": false
 }
