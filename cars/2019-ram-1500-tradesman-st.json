@@ -1,12 +1,27 @@
 {
+  "vin": "1C6RR7FT3KS708703",
   "year": 2019,
   "make": "RAM",
   "model": "1500",
   "trim": "Tradesman, ST",
-  "vin": "1C6RR7FT3KS708703",
   "price": 17950,
   "miles": 93570,
   "down": 1599,
-  "photo": "",
+  "photo": "/images/2019-ram-1500-tradesman-st-p1798610211-1-99uj.jpg",
+  "photos": [
+    "/images/2019-ram-1500-tradesman-st-p1798610211-1-99uj.jpg",
+    "/images/2019-ram-1500-tradesman-st-p1798610211-2-5n4r.jpg",
+    "/images/2019-ram-1500-tradesman-st-p1798610211-3-2n00.jpg",
+    "/images/2019-ram-1500-tradesman-st-p1798610211-4-9mpq.jpg",
+    "/images/2019-ram-1500-tradesman-st-p1798610211-5-xicv.jpg",
+    "/images/2019-ram-1500-tradesman-st-p1798610211-6-65hv.jpg",
+    "/images/2019-ram-1500-tradesman-st-p1798610211-7-98yt.jpg",
+    "/images/2019-ram-1500-tradesman-st-p1798610211-8-6fnu.jpg",
+    "/images/2019-ram-1500-tradesman-st-p1798610211-9-at56.jpg",
+    "/images/2019-ram-1500-tradesman-st-p1798610211-10-5232.jpg",
+    "/images/2019-ram-1500-tradesman-st-p1798610211-11-r46r.jpg",
+    "/images/2019-ram-1500-tradesman-st-p1798610211-12-g0re.jpg",
+    "/images/2019-ram-1500-tradesman-st-p1798610211-13-6yi0.jpg"
+  ],
   "sold": false
 }
