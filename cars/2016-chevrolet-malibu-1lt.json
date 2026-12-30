@@ -7,6 +7,18 @@
   "price": null,
   "miles": 93559,
   "down": 1599,
-  "photo": "",
+  "photo": "images/malibu-1.jpg",
+  "photos": [
+    "images/malibu-1.jpg",
+    "images/malibu-2.jpg",
+    "images/malibu-3.jpg",
+    "images/malibu-4.jpg",
+    "images/malibu-5.jpg",
+    "images/malibu-6.jpg",
+    "images/malibu-7.jpg",
+    "images/malibu-8.jpg",
+    "images/malibu-9.jpg",
+    "images/malibu-10.jpg"
+  ],
   "sold": false
 }
