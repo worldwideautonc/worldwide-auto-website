@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Add Car Pictures — World Wide Auto</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    margin: 0; padding: 16px; background: #f4f4f6; color: #16161a;
+    font-size: 18px; line-height: 1.45;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 8px 0 2px; }
+  .sub { color: #555; margin: 0 0 16px; font-size: 16px; }
+  .card {
+    background: #fff; border: 1px solid #ddd; border-radius: 14px;
+    padding: 16px; margin-bottom: 16px;
+  }
+  .step { font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: #8a5a00; margin: 0 0 8px; }
+  button, select {
+    font-size: 19px; width: 100%; min-height: 56px; border-radius: 12px;
+    border: 1px solid #bbb; background: #fff; color: #16161a; padding: 10px 12px;
+  }
+  button { font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .45; }
+  .big-blue { background: #0b5ed7; border-color: #0b5ed7; color: #fff; }
+  .big-green { background: #178a3c; border-color: #178a3c; color: #fff; }
+  .note { font-size: 16px; color: #444; margin: 10px 0 0; }
+  .ok { color: #178a3c; font-weight: 700; }
+  .err {
+    display: none; background: #fdecec; border: 1px solid #e5a3a3; color: #7a1212;
+    border-radius: 12px; padding: 12px; margin-bottom: 16px; font-size: 17px;
+  }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .thumbs img { width: 76px; height: 76px; object-fit: cover; border-radius: 8px; border: 1px solid #ccc; }
+  #progress { white-space: pre-wrap; font-size: 16px; margin: 10px 0 0; }
+  a { color: #0b5ed7; }
+  .links { text-align: center; font-size: 16px; margin: 4px 0 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Add Car Pictures</h1>
+  <p class="sub">World Wide Auto — put many pictures on one car, all at one time.</p>
+
+  <div class="err" id="errBox"></div>
+
+  <div class="card" id="loginCard">
+    <p class="step">Step 1 — Sign in</p>
+    <button class="big-blue" id="loginBtn">Sign in with GitHub</button>
+    <p class="note" id="loginState">Use the same GitHub sign-in as the car editor.</p>
+  </div>
+
+  <div class="card" id="carCard" style="display:none">
+    <p class="step">Step 2 — Pick the car</p>
+    <select id="carSelect"></select>
+    <p class="note" id="carInfo"></p>
+  </div>
+
+  <div class="card" id="pickCard" style="display:none">
+    <p class="step">Step 3 — Pick the pictures</p>
+    <button class="big-blue" id="pickBtn">📷 Pick Pictures</button>
+    <input type="file" id="fileInput" accept="image/*" multiple style="display:none" />
+    <p class="note" id="pickInfo">Tap the button, then tap every picture you want — tap, tap, tap — then tap Add. They all come in together.</p>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+
+  <div class="card" id="sendCard" style="display:none">
+    <p class="step">Step 4 — Put them on the website</p>
+    <button class="big-green" id="sendBtn" disabled>Put Pictures on the Website</button>
+    <p id="progress"></p>
+  </div>
+
+  <p class="links">
+    <a href="/admin/">Open the car editor</a> &nbsp;·&nbsp; <a href="/">See the website</a>
+  </p>
+</div>
+
+<script>
+"use strict";
+/* World Wide Auto — Add Car Pictures page.
+   Lives in Ed's own repo (add-photos/index.html) and talks only to:
+   - Ed's GitHub OAuth worker (the same one the /admin editor uses), and
+   - the GitHub API for Ed's repo, with the sign-in token from that worker.
+   The token is kept in memory only — never saved anywhere.
+   One upload = ONE commit: all new picture files + the car's updated
+   JSON file together, so the website rebuilds once. */
+
+var AUTH_BASE = "https://worldwide-auto-auth.worldwideea2026.workers.dev";
+var REPO = "worldwideautonc/worldwide-auto-website";
+var BRANCH = "main";
+var MAX_PHOTOS = 20;
+var MAX_EDGE = 1600; /* pictures are shrunk to at most this many pixels on the long side */
+
+var token = null;
+var cars = [];          /* from /cars-index.json */
+var picked = [];        /* [{name, blob}] prepared pictures, ready to send */
+
+/* ================= CORE LOGIC (also tested offline) ================= */
+
+function mergeCarPhotos(car, newPaths) {
+  /* Return a NEW car object with newPaths added, following the site's
+     existing format (proven by cars/2019-toyota-rav4-le.json):
+     - "photo"  = the main picture (first picture of the car)
+     - "photos" = every picture, including the main one, max MAX_PHOTOS
+     All other fields are copied through untouched, in the site's
+     normal key order. */
+  var existing = [];
+  if (Array.isArray(car.photos)) existing = car.photos.slice();
+  if (car.photo && existing.indexOf(car.photo) === -1) existing.unshift(car.photo);
+  var all = existing.concat(newPaths).slice(0, MAX_PHOTOS);
+  var order = ["vin", "year", "make", "model", "trim", "price", "miles", "down", "photo", "photos", "sold"];
+  var out = {};
+  order.forEach(function (k) {
+    if (k === "photo") {
+      out.photo = car.photo ? car.photo : (all.length ? all[0] : "");
+    } else if (k === "photos") {
+      if (all.length) out.photos = all;
+      else if (Array.isArray(car.photos)) out.photos = car.photos.slice();
+    } else if (Object.prototype.hasOwnProperty.call(car, k)) {
+      out[k] = car[k];
+    }
+  });
+  Object.keys(car).forEach(function (k) {
+    if (!Object.prototype.hasOwnProperty.call(out, k)) out[k] = car[k];
+  });
+  return out;
+}
+
+function b64encodeText(text) {
+  /* UTF-8 safe base64 (car JSON is plain ASCII today, but be safe). */
+  var bytes = new TextEncoder().encode(text);
+  var bin = "";
+  bytes.forEach(function (b) { bin += String.fromCharCode(b); });
+  return btoa(bin);
+}
+function b64decodeText(b64) {
+  var bin = atob(String(b64).replace(/\s/g, ""));
+  var bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+async function ghApi(fetchImpl, tok, method, path, body) {
+  var res = await fetchImpl("https://api.github.com" + path, {
+    method: method,
+    headers: {
+      "Authorization": "token " + tok,
+      "Accept": "application/vnd.github+json",
+      "Content-Type": "application/json"
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  var data = null;
+  try { data = await res.json(); } catch (e) { /* some replies have no body */ }
+  if (!res.ok) {
+    var msg = (data && data.message) ? data.message : ("GitHub said " + res.status);
+    var err = new Error(msg);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+/* opts: {fetchImpl, token, carFile, images:[{path, base64}], onProgress}
+   images[i].path is a repo path like "images/2018-honda-....jpg".
+   Returns {commitSha, car} — makes exactly ONE commit. */
+async function commitPhotosToGitHub(opts) {
+  var f = opts.fetchImpl, tok = opts.token;
+  var say = opts.onProgress || function () {};
+  var repoPath = "/repos/" + REPO;
+
+  say("Getting the website ready…");
+  var ref = await ghApi(f, tok, "GET", repoPath + "/git/ref/heads/" + BRANCH);
+  var headSha = ref.object.sha;
+  var headCommit = await ghApi(f, tok, "GET", repoPath + "/git/commits/" + headSha);
+  var baseTree = headCommit.tree.sha;
+
+  var fileInfo = await ghApi(f, tok, "GET",
+    repoPath + "/contents/cars/" + encodeURIComponent(opts.carFile) + "?ref=" + BRANCH);
+  var car = JSON.parse(b64decodeText(fileInfo.content));
+
+  var newPaths = opts.images.map(function (im) { return "/" + im.path; });
+  var updated = mergeCarPhotos(car, newPaths);
+  var finalCount = Array.isArray(updated.photos) ? updated.photos.length : 0;
+  var beforeCount = (Array.isArray(car.photos) ? car.photos.length : (car.photo ? 1 : 0));
+  if (finalCount <= beforeCount) {
+    throw new Error("That car already has " + MAX_PHOTOS + " pictures — no room for more.");
+  }
+  var usedPaths = newPaths.slice(0, finalCount - beforeCount);
+  var usedImages = opts.images.slice(0, usedPaths.length);
+
+  var treeEntries = [];
+  for (var i = 0; i < usedImages.length; i++) {
+    say("Sending picture " + (i + 1) + " of " + usedImages.length + "…");
+    var blob = await ghApi(f, tok, "POST", repoPath + "/git/blobs",
+      { content: usedImages[i].base64, encoding: "base64" });
+    treeEntries.push({ path: usedImages[i].path, mode: "100644", type: "blob", sha: blob.sha });
+  }
+
+  say("Saving the car…");
+  var carText = JSON.stringify(updated, null, 2) + "\n";
+  var carBlob = await ghApi(f, tok, "POST", repoPath + "/git/blobs",
+    { content: b64encodeText(carText), encoding: "base64" });
+  treeEntries.push({ path: "cars/" + opts.carFile, mode: "100644", type: "blob", sha: carBlob.sha });
+
+  var tree = await ghApi(f, tok, "POST", repoPath + "/git/trees",
+    { base_tree: baseTree, tree: treeEntries });
+  var label = [updated.year, updated.make, updated.model, updated.trim].filter(Boolean).join(" ");
+  var commit = await ghApi(f, tok, "POST", repoPath + "/git/commits", {
+    message: "Add " + usedImages.length + " picture(s) for " + (label || opts.carFile) + " (add-photos page)",
+    tree: tree.sha,
+    parents: [headSha]
+  });
+  await ghApi(f, tok, "PATCH", repoPath + "/git/refs/heads/" + BRANCH, { sha: commit.sha });
+  say("Done!");
+  return { commitSha: commit.sha, car: updated, added: usedImages.length };
+}
+
+/* ================= END CORE LOGIC ================= */
+
+/* ---------- small UI helpers ---------- */
+function $(id) { return document.getElementById(id); }
+function showError(msg) {
+  var box = $("errBox");
+  box.textContent = msg;
+  box.style.display = "block";
+  window.scrollTo(0, 0);
+}
+function clearError() { $("errBox").style.display = "none"; }
+function carLabel(c) {
+  return [c.year, c.make, c.model, c.trim].filter(Boolean).join(" ");
+}
+function carPhotoCount(c) {
+  if (Array.isArray(c.photos) && c.photos.length) return c.photos.length;
+  return c.photo ? 1 : 0;
+}
+function selectedCar() {
+  var file = $("carSelect").value;
+  for (var i = 0; i < cars.length; i++) if (cars[i].file === file) return cars[i];
+  return null;
+}
+function refreshCarInfo() {
+  var c = selectedCar();
+  if (!c) return;
+  var n = carPhotoCount(c);
+  $("carInfo").textContent = carLabel(c) + " has " + n + (n === 1 ? " picture" : " pictures") +
+    " now. It can hold " + MAX_PHOTOS + ".";
+  updateSendButton();
+}
+function updateSendButton() {
+  var c = selectedCar();
+  var room = c ? (MAX_PHOTOS - carPhotoCount(c)) : 0;
+  $("sendBtn").disabled = !(token && c && picked.length > 0 && room > 0);
+}
+
+/* ---------- Step 1: sign in (same handshake the /admin editor uses) ---------- */
+$("loginBtn").addEventListener("click", function () {
+  clearError();
+  var popup = window.open(AUTH_BASE + "/auth?provider=github", "wwa-auth", "width=640,height=720");
+  if (!popup) {
+    showError("The sign-in window was blocked. Allow pop-ups for this page, then tap the button again.");
+    return;
+  }
+  $("loginState").textContent = "Sign in with GitHub in the window that opened…";
+  var timer = setInterval(function () {
+    try { popup.postMessage("authorizing:github", "*"); } catch (e) {}
+    if (popup.closed) clearInterval(timer);
+  }, 600);
+
+  function onMessage(e) {
+    if (typeof e.data !== "string") return;
+    if (e.data.indexOf("authorization:github:success:") === 0) {
+      var payload = JSON.parse(e.data.slice("authorization:github:success:".length));
+      token = payload.token;
+      clearInterval(timer);
+      window.removeEventListener("message", onMessage);
+      try { popup.close(); } catch (err) {}
+      afterLogin();
+    } else if (e.data.indexOf("authorization:github:error:") === 0) {
+      clearInterval(timer);
+      window.removeEventListener("message", onMessage);
+      showError("Sign-in did not work. Tap the button and try again.");
+    }
+  }
+  window.addEventListener("message", onMessage);
+});
+
+async function afterLogin() {
+  try {
+    var me = await ghApi(fetch.bind(window), token, "GET", "/user");
+    $("loginState").innerHTML = "";
+    var span = document.createElement("span");
+    span.className = "ok";
+    span.textContent = "✓ Signed in as " + me.login;
+    $("loginState").appendChild(span);
+    $("loginBtn").style.display = "none";
+    await loadCars();
+  } catch (err) {
+    showError("Sign-in did not finish. Tap the button and try again. (" + err.message + ")");
+  }
+}
+
+/* ---------- Step 2: car list ---------- */
+async function loadCars() {
+  var res = await fetch("/cars-index.json", { cache: "no-store" });
+  cars = await res.json();
+  var sel = $("carSelect");
+  sel.innerHTML = "";
+  cars.forEach(function (c) {
+    var opt = document.createElement("option");
+    opt.value = c.file;
+    opt.textContent = carLabel(c) + (c.sold ? " (SOLD)" : "") + " — " + carPhotoCount(c) + " pictures";
+    sel.appendChild(opt);
+  });
+  sel.addEventListener("change", refreshCarInfo);
+  $("carCard").style.display = "block";
+  $("pickCard").style.display = "block";
+  $("sendCard").style.display = "block";
+  refreshCarInfo();
+}
+
+/* ---------- Step 3: pick + shrink pictures ---------- */
+$("pickBtn").addEventListener("click", function () { $("fileInput").click(); });
+
+$("fileInput").addEventListener("change", async function () {
+  clearError();
+  var c = selectedCar();
+  if (!c) return;
+  var files = Array.prototype.slice.call($("fileInput").files || []);
+  if (!files.length) return;
+  var room = MAX_PHOTOS - carPhotoCount(c);
+  if (files.length > room) {
+    $("pickInfo").textContent = "You picked " + files.length + " pictures, but this car only has room for " +
+      room + " more (20 max). The first " + room + " will be used.";
+    files = files.slice(0, room);
+  }
+  picked = [];
+  $("thumbs").innerHTML = "";
+  $("pickInfo").textContent = "Getting " + files.length + " picture(s) ready…";
+  var slug = c.file.replace(/\.json$/i, "");
+  var stamp = Math.floor(Date.now() / 1000);
+  for (var i = 0; i < files.length; i++) {
+    try {
+      var blob = await shrinkImage(files[i]);
+      var name = slug + "-p" + stamp + "-" + (i + 1) + "-" +
+        Math.random().toString(36).slice(2, 6) + ".jpg";
+      picked.push({ name: name, blob: blob });
+      var img = document.createElement("img");
+      img.src = URL.createObjectURL(blob);
+      img.alt = "";
+      $("thumbs").appendChild(img);
+      $("pickInfo").textContent = "Getting picture " + (i + 1) + " of " + files.length + " ready…";
+    } catch (err) {
+      $("pickInfo").textContent = "One picture could not be read and was skipped. The rest are fine.";
+    }
+  }
+  $("pickInfo").textContent = picked.length + (picked.length === 1 ? " picture" : " pictures") +
+    " ready. Now tap the green button below.";
+  updateSendButton();
+  $("fileInput").value = "";
+});
+
+function shrinkImage(file) {
+  return new Promise(function (resolve, reject) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var scale = Math.min(1, MAX_EDGE / Math.max(w, h));
+        var cw = Math.max(1, Math.round(w * scale));
+        var ch = Math.max(1, Math.round(h * scale));
+        var canvas = document.createElement("canvas");
+        canvas.width = cw; canvas.height = ch;
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.drawImage(img, 0, 0, cw, ch);
+        URL.revokeObjectURL(url);
+        if (canvas.toBlob) {
+          canvas.toBlob(function (b) {
+            if (b) resolve(b); else reject(new Error("could not shrink picture"));
+          }, "image/jpeg", 0.82);
+        } else {
+          var dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+          var bin = atob(dataUrl.split(",")[1]);
+          var arr = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          resolve(new Blob([arr], { type: "image/jpeg" }));
+        }
+      } catch (e) { reject(e); }
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("could not read picture")); };
+    img.src = url;
+  });
+}
+
+function blobToBase64(blob) {
+  return new Promise(function (resolve, reject) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var result = String(reader.result || "");
+      resolve(result.slice(result.indexOf(",") + 1));
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+/* ---------- Step 4: send (one commit) ---------- */
+$("sendBtn").addEventListener("click", async function () {
+  clearError();
+  var c = selectedCar();
+  if (!c || !picked.length) return;
+  var btn = $("sendBtn");
+  btn.disabled = true;
+  btn.textContent = "Sending… please wait";
+  try {
+    var images = [];
+    for (var i = 0; i < picked.length; i++) {
+      images.push({ path: "images/" + picked[i].name, base64: await blobToBase64(picked[i].blob) });
+    }
+    var result = await commitPhotosToGitHub({
+      fetchImpl: fetch.bind(window),
+      token: token,
+      carFile: c.file,
+      images: images,
+      onProgress: function (msg) { $("progress").textContent = msg; }
+    });
+    /* update the local copy so the counts on this page stay true */
+    c.photo = result.car.photo;
+    c.photos = result.car.photos;
+    picked = [];
+    $("thumbs").innerHTML = "";
+    $("pickInfo").textContent = "Want to add more? Tap Pick Pictures again.";
+    $("progress").innerHTML = "";
+    var done = document.createElement("span");
+    done.className = "ok";
+    done.textContent = "✓ Done! " + result.added + " picture(s) added to " + carLabel(result.car) +
+      ". They will show on the website in about a minute.";
+    $("progress").appendChild(done);
+    refreshCarInfo();
+    var sel = $("carSelect");
+    for (var j = 0; j < cars.length; j++) {
+      sel.options[j].textContent = carLabel(cars[j]) + (cars[j].sold ? " (SOLD)" : "") +
+        " — " + carPhotoCount(cars[j]) + " pictures";
+    }
+  } catch (err) {
+    if (err.status === 422) {
+      showError("The website changed while sending (maybe a save in the editor). Nothing was lost — tap the green button again.");
+    } else if (err.status === 401 || err.status === 403 || err.status === 404) {
+      showError("GitHub did not accept the sign-in. Sign in again with the worldwideautonc account, then try once more. (" + err.message + ")");
+    } else {
+      showError("Something stopped the sending: " + err.message + " — check the internet and tap the green button again.");
+    }
+    $("progress").textContent = "";
+  }
+  btn.textContent = "Put Pictures on the Website";
+  updateSendButton();
+});
+</script>
+</body>
+</html>
