@@ -7,6 +7,13 @@
   "price": 15970,
   "miles": 134247,
   "down": 1599,
-  "photo": "",
+  "photo": "images/k5-1.jpg",
+  "photos": [
+    "images/k5-1.jpg",
+    "images/k5-2.jpg",
+    "images/k5-3.jpg",
+    "images/k5-4.jpg",
+    "images/k5-5.jpg"
+  ],
   "sold": false
 }
