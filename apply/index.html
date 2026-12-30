@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>Apply for Financing — World Wide Auto, Fayetteville NC</title>
+<meta name="description" content="Start your credit application with World Wide Auto, 361 North Reilly Road, Fayetteville, NC 28303. We work with all types of credit. Your application comes to us first — it goes nowhere else." />
+<style>
+  :root{
+    --bg:#f4f2ed; --surface:#ffffff; --text:#17181c; --dim:#5f626c;
+    --border:#ddd8cc; --accent:#ffc400; --on-accent:#17181c; --ink:#101114;
+    --red:#d92b20; --radius:14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    margin: 0; background: var(--bg); color: var(--text);
+    font-size: 18px; line-height: 1.45;
+  }
+  .font-display, h1, h2, .btn { font-family: Oswald, Inter, sans-serif; }
+  header {
+    background: var(--ink); color: #fff; padding: 18px 16px;
+  }
+  header .wrap, .wrap { max-width: 640px; margin: 0 auto; }
+  header h1 { font-size: 26px; margin: 0 0 4px; text-transform: uppercase; letter-spacing: .4px; }
+  header p { margin: 0; color: #cfd0d6; font-size: 16px; }
+  main .wrap { padding: 16px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 16px;
+  }
+  .step { font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: #8a5a00; margin: 0 0 10px; font-family: Oswald, Inter, sans-serif; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 17px; }
+  label:first-of-type { margin-top: 0; }
+  .opt { font-weight: 400; color: var(--dim); font-size: 15px; }
+  input[type="text"], input[type="tel"], input[type="email"], input[type="number"] {
+    font-size: 19px; width: 100%; min-height: 56px; border-radius: 12px;
+    border: 1px solid #bbb; background: #fff; color: var(--text); padding: 10px 12px;
+  }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; }
+  .consent {
+    display: flex; gap: 12px; align-items: flex-start; background: #fffbe8;
+    border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-top: 16px;
+  }
+  .consent input { width: 28px; height: 28px; flex: none; margin-top: 2px; }
+  .consent span { font-size: 16px; }
+  .btn {
+    display: block; width: 100%; text-decoration: none; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .4px; padding: 16px 24px;
+    border-radius: 10px; font-size: 20px; border: 0; cursor: pointer; text-align: center;
+    margin-top: 18px;
+  }
+  .btn-yellow { background: var(--accent); color: var(--on-accent); }
+  .btn:disabled { opacity: .5; }
+  .note { font-size: 16px; color: var(--dim); margin: 10px 0 0; }
+  .safe { font-size: 16px; color: #444; background: #eef7ee; border: 1px solid #bcd8bc; border-radius: 12px; padding: 12px; }
+  .msg { display: none; border-radius: 12px; padding: 14px; margin-bottom: 16px; font-size: 17px; }
+  .msg.ok { display: none; background: #eef7ee; border: 1px solid #7cb87c; color: #14532d; }
+  .msg.err { display: none; background: #fdecec; border: 1px solid #e5a3a3; color: #7a1212; }
+  a { color: #0b5ed7; }
+  .foot { text-align: center; font-size: 15px; color: var(--dim); padding: 4px 16px 28px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Apply for Financing</h1>
+    <p>World Wide Auto · 361 North Reilly Road, Fayetteville, NC 28303<br />Call or text 910-339-7022</p>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+
+  <div class="msg ok" id="okBox">
+    <strong>We got your application — we will call you soon.</strong><br />
+    Thank you! Your application came straight to World Wide Auto. We will look at it
+    and call you. If you need us sooner, call or text <a href="tel:+19103397022">910-339-7022</a>.
+  </div>
+  <div class="msg err" id="errBox"></div>
+
+  <form id="applyForm" novalidate>
+    <div class="card">
+      <p class="step">Step 1 — About you</p>
+      <label for="f-name">Full name *</label>
+      <input type="text" id="f-name" name="fullName" autocomplete="name" required />
+      <label for="f-phone">Cell phone *</label>
+      <input type="tel" id="f-phone" name="phone" autocomplete="tel" required />
+      <label for="f-email">Email *</label>
+      <input type="email" id="f-email" name="email" autocomplete="email" required />
+    </div>
+
+    <div class="card">
+      <p class="step">Step 2 — Where you live</p>
+      <label for="f-street">Street address *</label>
+      <input type="text" id="f-street" name="street" autocomplete="street-address" required />
+      <div class="row">
+        <div>
+          <label for="f-city">City *</label>
+          <input type="text" id="f-city" name="city" autocomplete="address-level2" required />
+        </div>
+        <div>
+          <label for="f-state">State *</label>
+          <input type="text" id="f-state" name="state" autocomplete="address-level1" required />
+        </div>
+        <div>
+          <label for="f-zip">ZIP *</label>
+          <input type="text" id="f-zip" name="zip" inputmode="numeric" autocomplete="postal-code" required />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="step">Step 3 — Work and income</p>
+      <label for="f-employer">Employer (where you work) *</label>
+      <input type="text" id="f-employer" name="employer" autocomplete="organization" required />
+      <label for="f-jobtitle">Job title (what you do) *</label>
+      <input type="text" id="f-jobtitle" name="jobTitle" autocomplete="organization-title" required />
+      <label for="f-income">Monthly income (before taxes) *</label>
+      <input type="number" id="f-income" name="monthlyIncome" inputmode="decimal" min="0" step="any" required />
+      <label for="f-timejob">How long at this job <span class="opt">(if you know it)</span></label>
+      <input type="text" id="f-timejob" name="timeAtJob" placeholder="Example: 2 years" />
+    </div>
+
+    <div class="card">
+      <p class="step">Step 4 — The car</p>
+      <label for="f-car">Car you are interested in <span class="opt">(if you know it)</span></label>
+      <input type="text" id="f-car" name="carInterested" placeholder="Example: 2019 Toyota RAV4" />
+      <label for="f-calltime">Best time to call you <span class="opt">(if you want)</span></label>
+      <input type="text" id="f-calltime" name="bestTimeToCall" placeholder="Example: after 5 PM" />
+
+      <div class="consent">
+        <input type="checkbox" id="f-consent" name="consent" required />
+        <span><label for="f-consent" style="margin:0;font-weight:400;font-size:16px;">I agree World Wide Auto may contact me about my application and may run my credit when I complete a full application with them. *</label></span>
+      </div>
+
+      <button type="submit" class="btn btn-yellow" id="sendBtn">Send My Application</button>
+      <p class="note">* Needed. Everything else only if you want to add it.</p>
+    </div>
+  </form>
+
+  <p class="safe"><strong>Your information stays with us.</strong> This application comes
+  straight to World Wide Auto first. It does not go to any bank or lender on its own —
+  we talk with you first. We never ask for your Social Security number on this page.</p>
+
+  <p class="foot">World Wide Auto · 361 North Reilly Road, Fayetteville, NC 28303 ·
+  Call or text <a href="tel:+19103397022">910-339-7022</a> · <a href="/">See our cars</a></p>
+</div>
+</main>
+
+<script>
+"use strict";
+/* =====================================================================
+   DEPLOYMENT: set APPLY_ENDPOINT to the deployed CRM worker's /apply URL
+   (see ~/workspace/crm-build/README.md, Deploy Checklist step 4).
+   It is the ONLY line that needs changing when this page goes live.
+   ===================================================================== */
+var APPLY_ENDPOINT = "https://worldwide-auto-crm.worldwideea2026.workers.dev/apply";
+
+function $(id) { return document.getElementById(id); }
+
+function showError(msg) {
+  var box = $("errBox");
+  box.textContent = msg;
+  box.style.display = "block";
+  window.scrollTo(0, 0);
+}
+function clearMessages() {
+  $("errBox").style.display = "none";
+  $("okBox").style.display = "none";
+}
+
+/* Build the JSON body from the form. Only the fields listed here are ever
+   sent — there is no Social Security number or date of birth on this form. */
+function collectApplication(form) {
+  var fd = new FormData(form);
+  function val(name) {
+    var v = fd.get(name);
+    return v == null ? "" : String(v).trim();
+  }
+  return {
+    fullName: val("fullName"),
+    phone: val("phone"),
+    email: val("email"),
+    address: {
+      street: val("street"),
+      city: val("city"),
+      state: val("state"),
+      zip: val("zip")
+    },
+    employer: val("employer"),
+    jobTitle: val("jobTitle"),
+    monthlyIncome: val("monthlyIncome"),
+    timeAtJob: val("timeAtJob"),
+    carInterested: val("carInterested"),
+    bestTimeToCall: val("bestTimeToCall"),
+    consent: fd.get("consent") === "on" || fd.get("consent") === "true"
+  };
+}
+
+/* Client-side check for the required fields (the worker checks again). */
+function missingFields(app) {
+  var missing = [];
+  if (!app.fullName) missing.push("your full name");
+  if (!app.phone) missing.push("your cell phone");
+  if (!app.email) missing.push("your email");
+  if (!app.address.street) missing.push("your street address");
+  if (!app.address.city) missing.push("your city");
+  if (!app.address.state) missing.push("your state");
+  if (!app.address.zip) missing.push("your ZIP code");
+  if (!app.employer) missing.push("where you work");
+  if (!app.jobTitle) missing.push("your job title");
+  if (!app.monthlyIncome) missing.push("your monthly income");
+  if (!app.consent) missing.push("the agreement box at the bottom");
+  return missing;
+}
+
+$("applyForm").addEventListener("submit", async function (ev) {
+  ev.preventDefault();
+  clearMessages();
+  var app = collectApplication($("applyForm"));
+  var missing = missingFields(app);
+  if (missing.length) {
+    showError("Almost there — please add: " + missing.join(", ") + ".");
+    return;
+  }
+  var btn = $("sendBtn");
+  btn.disabled = true;
+  btn.textContent = "Sending… please wait";
+  try {
+    var res = await fetch(APPLY_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(app)
+    });
+    if (!res.ok) throw new Error("server said " + res.status);
+    $("applyForm").style.display = "none";
+    var ok = $("okBox");
+    ok.style.display = "block";
+    window.scrollTo(0, 0);
+  } catch (err) {
+    showError("Sorry — your application did not go through. Please check your internet and tap the button again, or call or text us at 910-339-7022 and we will take it by phone.");
+    btn.disabled = false;
+    btn.textContent = "Send My Application";
+  }
+});
+</script>
+</body>
+</html>
