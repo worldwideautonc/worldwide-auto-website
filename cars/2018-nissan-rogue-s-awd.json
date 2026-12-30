@@ -6,6 +6,7 @@
   "price": 10790,
   "miles": 102859,
   "down": 1599,
-  "photo": "",
+  "photo": "images/rogue-1.jpg",
+  "photos": ["images/rogue-1.jpg", "images/rogue-2.jpg", "images/rogue-3.jpg", "images/rogue-4.jpg", "images/rogue-5.jpg", "images/rogue-6.jpg", "images/rogue-7.jpg", "images/rogue-8.jpg", "images/rogue-9.jpg"],
   "sold": false
 }
