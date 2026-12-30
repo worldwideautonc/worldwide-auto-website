@@ -7,6 +7,21 @@
   "price": null,
   "miles": 89331,
   "down": 1599,
-  "photo": "",
+  "photo": "images/sonata-1.jpg",
+  "photos": [
+    "images/sonata-1.jpg",
+    "images/sonata-2.jpg",
+    "images/sonata-3.jpg",
+    "images/sonata-4.jpg",
+    "images/sonata-5.jpg",
+    "images/sonata-6.jpg",
+    "images/sonata-7.jpg",
+    "images/sonata-8.jpg",
+    "images/sonata-9.jpg",
+    "images/sonata-10.jpg",
+    "images/sonata-11.jpg",
+    "images/sonata-12.jpg",
+    "images/sonata-13.jpg"
+  ],
   "sold": false
 }
