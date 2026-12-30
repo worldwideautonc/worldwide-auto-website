@@ -7,6 +7,21 @@
   "price": 16995,
   "miles": 97940,
   "down": 1599,
-  "photo": "",
+  "photo": "images/accordlx-1.jpg",
+  "photos": [
+    "images/accordlx-1.jpg",
+    "images/accordlx-2.jpg",
+    "images/accordlx-3.jpg",
+    "images/accordlx-4.jpg",
+    "images/accordlx-5.jpg",
+    "images/accordlx-6.jpg",
+    "images/accordlx-7.jpg",
+    "images/accordlx-8.jpg",
+    "images/accordlx-9.jpg",
+    "images/accordlx-10.jpg",
+    "images/accordlx-11.jpg",
+    "images/accordlx-12.jpg",
+    "images/accordlx-13.jpg"
+  ],
   "sold": false
 }
