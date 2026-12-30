@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Applications — World Wide Auto (private)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    margin: 0; padding: 16px; background: #f4f2ed; color: #17181c;
+    font-size: 18px; line-height: 1.45;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 8px 0 2px; }
+  .sub { color: #5f626c; margin: 0 0 16px; font-size: 16px; }
+  .card {
+    background: #fff; border: 1px solid #ddd8cc; border-radius: 14px;
+    padding: 16px; margin-bottom: 16px;
+  }
+  .step { font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: #8a5a00; margin: 0 0 8px; }
+  button {
+    font-size: 19px; width: 100%; min-height: 56px; border-radius: 12px;
+    border: 1px solid #bbb; background: #fff; color: #17181c; padding: 10px 12px;
+    font-weight: 700; cursor: pointer;
+  }
+  button:disabled { opacity: .45; }
+  .big-blue { background: #0b5ed7; border-color: #0b5ed7; color: #fff; }
+  .note { font-size: 16px; color: #444; margin: 10px 0 0; }
+  .ok { color: #178a3c; font-weight: 700; }
+  .err {
+    display: none; background: #fdecec; border: 1px solid #e5a3a3; color: #7a1212;
+    border-radius: 12px; padding: 12px; margin-bottom: 16px; font-size: 17px;
+  }
+  a { color: #0b5ed7; }
+  .links { text-align: center; font-size: 16px; margin: 4px 0 24px; }
+
+  /* customer book rows */
+  .app-row { border: 1px solid #ddd8cc; border-radius: 12px; margin-bottom: 10px; background: #fff; overflow: hidden; }
+  .app-head { padding: 12px 14px; cursor: pointer; }
+  .app-head:active { background: #f7f4ec; }
+  .app-name { font-weight: 700; font-size: 19px; }
+  .app-meta { color: #5f626c; font-size: 15px; margin-top: 2px; }
+  .badge {
+    display: inline-block; background: #ffc400; color: #17181c; border-radius: 999px;
+    padding: 1px 10px; font-size: 13px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .03em; vertical-align: middle; margin-left: 8px;
+  }
+  .app-details { display: none; border-top: 1px solid #eee; padding: 12px 14px; font-size: 16px; }
+  .app-details div { margin: 4px 0; }
+  .app-details .k { color: #5f626c; font-weight: 600; }
+  .empty { color: #5f626c; font-size: 17px; padding: 8px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Applications</h1>
+  <p class="sub">World Wide Auto — private customer book. Only you can see this page.
+  Applications here have <strong>not</strong> been sent to any lender.</p>
+
+  <div class="err" id="errBox"></div>
+
+  <div class="card" id="loginCard">
+    <p class="step">Step 1 — Sign in</p>
+    <button class="big-blue" id="loginBtn">Sign in with GitHub</button>
+    <p class="note" id="loginState">Use the same GitHub sign-in as the car editor.</p>
+  </div>
+
+  <div class="card" id="bookCard" style="display:none">
+    <p class="step">Customer book</p>
+    <div id="bookList"><p class="empty">Loading applications…</p></div>
+    <p class="note" id="bookNote"></p>
+    <button id="refreshBtn" style="margin-top:12px">Refresh</button>
+  </div>
+
+  <p class="links">
+    <a href="/admin/">Open the car editor</a> &nbsp;·&nbsp; <a href="/add-photos/">Add car pictures</a> &nbsp;·&nbsp; <a href="/">See the website</a>
+  </p>
+</div>
+
+<script>
+"use strict";
+/* World Wide Auto — private Applications viewer (Phase 1, read-only).
+   Sign-in is the SAME GitHub handshake the /admin editor and the
+   add-photos page use: the worldwide-auto-auth worker returns a GitHub
+   token in memory only (never saved). That token is sent to the CRM
+   worker, which asks GitHub who it belongs to and only lets Ed's
+   account (worldwideautonc) read the customer book. */
+
+/* =====================================================================
+   DEPLOYMENT: set LIST_ENDPOINT to the deployed CRM worker's /list URL
+   (see ~/workspace/crm-build/README.md, Deploy Checklist step 4).
+   ===================================================================== */
+var LIST_ENDPOINT = "https://worldwide-auto-crm.worldwideea2026.workers.dev/list";
+var AUTH_BASE = "https://worldwide-auto-auth.worldwideea2026.workers.dev";
+
+var token = null;
+
+function $(id) { return document.getElementById(id); }
+function showError(msg) {
+  var box = $("errBox");
+  box.textContent = msg;
+  box.style.display = "block";
+  window.scrollTo(0, 0);
+}
+function clearError() { $("errBox").style.display = "none"; }
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+function fmtDate(iso) {
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return iso || "";
+  return d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+/* Render the customer book. Pure function of the records — also checked
+   by the local page tests. */
+function renderBook(records) {
+  var host = $("bookList");
+  host.innerHTML = "";
+  if (!records || !records.length) {
+    host.innerHTML = '<p class="empty">No applications yet. When a customer applies on the website, they will show up here.</p>';
+    return;
+  }
+  records.forEach(function (r) {
+    var row = document.createElement("div");
+    row.className = "app-row";
+
+    var head = document.createElement("div");
+    head.className = "app-head";
+    head.innerHTML =
+      '<span class="app-name">' + esc(r.fullName) + '</span>' +
+      '<span class="badge">' + esc(r.status || "new") + '</span>' +
+      '<div class="app-meta">' + esc(r.phone) +
+      (r.carInterested ? " · " + esc(r.carInterested) : "") +
+      "<br />" + esc(fmtDate(r.receivedAt)) + "</div>";
+    head.addEventListener("click", function () {
+      var d = row.querySelector(".app-details");
+      d.style.display = d.style.display === "block" ? "none" : "block";
+    });
+
+    var addr = r.address || {};
+    var addrText = [addr.street, addr.city, addr.state, addr.zip].filter(Boolean).join(", ");
+    var det = document.createElement("div");
+    det.className = "app-details";
+    det.innerHTML =
+      '<div><span class="k">Phone:</span> ' + esc(r.phone) + "</div>" +
+      '<div><span class="k">Email:</span> ' + esc(r.email) + "</div>" +
+      '<div><span class="k">Address:</span> ' + esc(addrText) + "</div>" +
+      '<div><span class="k">Employer:</span> ' + esc(r.employer) + "</div>" +
+      '<div><span class="k">Job title:</span> ' + esc(r.jobTitle) + "</div>" +
+      '<div><span class="k">Monthly income:</span> ' + esc(r.monthlyIncome) + "</div>" +
+      (r.timeAtJob ? '<div><span class="k">Time at job:</span> ' + esc(r.timeAtJob) + "</div>" : "") +
+      '<div><span class="k">Car interested in:</span> ' + esc(r.carInterested || "(not given)") + "</div>" +
+      (r.bestTimeToCall ? '<div><span class="k">Best time to call:</span> ' + esc(r.bestTimeToCall) + "</div>" : "") +
+      '<div><span class="k">Received:</span> ' + esc(fmtDate(r.receivedAt)) + "</div>" +
+      '<div><span class="k">Status:</span> ' + esc(r.status || "new") + " — not sent to any lender</div>";
+
+    row.appendChild(head);
+    row.appendChild(det);
+    host.appendChild(row);
+  });
+}
+
+async function loadBook() {
+  clearError();
+  $("bookNote").textContent = "Loading…";
+  try {
+    var res = await fetch(LIST_ENDPOINT, {
+      headers: { "Authorization": "Bearer " + token },
+      cache: "no-store"
+    });
+    if (res.status === 401) {
+      showError("GitHub did not accept the sign-in. Sign in again with the worldwideautonc account, then try once more.");
+      $("bookNote").textContent = "";
+      return;
+    }
+    if (!res.ok) throw new Error("server said " + res.status);
+    var data = await res.json();
+    renderBook(data.applications || []);
+    $("bookNote").textContent = (data.applications || []).length + " application(s). Tap a name to see everything.";
+  } catch (err) {
+    showError("Could not load the applications: " + err.message + " — check the internet and tap Refresh.");
+    $("bookNote").textContent = "";
+  }
+}
+
+/* ---------- Sign in (same handshake the /admin editor uses) ---------- */
+$("loginBtn").addEventListener("click", function () {
+  clearError();
+  var popup = window.open(AUTH_BASE + "/auth?provider=github", "wwa-auth", "width=640,height=720");
+  if (!popup) {
+    showError("The sign-in window was blocked. Allow pop-ups for this page, then tap the button again.");
+    return;
+  }
+  $("loginState").textContent = "Sign in with GitHub in the window that opened…";
+  var timer = setInterval(function () {
+    try { popup.postMessage("authorizing:github", "*"); } catch (e) {}
+    if (popup.closed) clearInterval(timer);
+  }, 600);
+
+  function onMessage(e) {
+    if (typeof e.data !== "string") return;
+    if (e.data.indexOf("authorization:github:success:") === 0) {
+      var payload = JSON.parse(e.data.slice("authorization:github:success:".length));
+      token = payload.token;
+      clearInterval(timer);
+      window.removeEventListener("message", onMessage);
+      try { popup.close(); } catch (err) {}
+      afterLogin();
+    } else if (e.data.indexOf("authorization:github:error:") === 0) {
+      clearInterval(timer);
+      window.removeEventListener("message", onMessage);
+      showError("Sign-in did not work. Tap the button and try again.");
+    }
+  }
+  window.addEventListener("message", onMessage);
+});
+
+async function afterLogin() {
+  try {
+    var res = await fetch("https://api.github.com/user", {
+      headers: { "Authorization": "token " + token, "Accept": "application/vnd.github+json" }
+    });
+    if (!res.ok) throw new Error("GitHub said " + res.status);
+    var me = await res.json();
+    $("loginState").innerHTML = "";
+    var span = document.createElement("span");
+    span.className = "ok";
+    span.textContent = "✓ Signed in as " + me.login;
+    $("loginState").appendChild(span);
+    $("loginBtn").style.display = "none";
+    $("bookCard").style.display = "block";
+    await loadBook();
+  } catch (err) {
+    showError("Sign-in did not finish. Tap the button and try again. (" + err.message + ")");
+  }
+}
+
+$("refreshBtn").addEventListener("click", loadBook);
+</script>
+</body>
+</html>
